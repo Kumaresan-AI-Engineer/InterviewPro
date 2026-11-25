@@ -1,0 +1,92 @@
+/* Relationship graph: React Flow chrome mapped to the app tokens. */
+.iip-flow {
+  --xy-background-pattern-dots-color-default: color-mix(in oklch, var(--muted-foreground) 26%, transparent);
+  --xy-minimap-node-background-color-default: var(--primary);
+  --xy-minimap-mask-background-color-default: color-mix(in oklch, var(--muted) 72%, transparent);
+  --xy-minimap-mask-stroke-color-default: color-mix(in oklch, var(--primary) 55%, transparent);
+  --xy-minimap-mask-stroke-width-default: 1.5;
+  --xy-controls-box-shadow-default: none;
+  background: transparent;
+}
+.iip-flow .react-flow__node {
+  cursor: default;
+}
+.iip-flow .react-flow__node:focus,
+.iip-flow .react-flow__node:focus-visible {
+  outline: none;
+}
+.iip-flow .react-flow__controls {
+  box-shadow: var(--shadow-card);
+  background: var(--card);
+}
+.iip-flow .react-flow__controls-button {
+  width: 30px;
+  height: 30px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+.iip-flow .react-flow__controls-button:hover {
+  background: var(--muted);
+}
+.iip-flow .react-flow__controls-button:last-child {
+  border-bottom: 0;
+}
+.iip-flow .react-flow__controls-button svg {
+  fill: currentColor;
+  max-width: 14px;
+  max-height: 14px;
+}
+.iip-flow .react-flow__controls-button[data-active="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.iip-flow .react-flow__minimap {
+  background: color-mix(in oklch, var(--card) 92%, transparent);
+  box-shadow: var(--shadow-card);
+}
+.iip-flow .react-flow__panel {
+  margin: 12px;
+}
+
+/* Edges: dashed "flow" towards the leaves, brighter on the active branch */
+@keyframes iip-flow {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+.iip-edge {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 5 7;
+  animation: iip-flow 1.1s linear infinite;
+  transition:
+    stroke 0.2s ease,
+    stroke-width 0.2s ease,
+    opacity 0.2s ease;
+}
+.iip-edge[data-active="true"] {
+  stroke-dasharray: 7 6;
+  animation-duration: 0.7s;
+}
+
+/* Hover card enter */
+@keyframes iip-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.iip-card-in {
+  animation: iip-card-in 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iip-edge {
+    animation: none;
+  }
+}

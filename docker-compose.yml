@@ -1,0 +1,31 @@
+# Production-like local stack: MongoDB + Redis + API + Celery worker.
+# Frontend: run `npm run dev` in ./frontend (or build your own image).
+services:
+  mongo:
+    image: mongo:7
+    ports: ["27017:27017"]
+    volumes: [mongo-data:/data/db]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      REDIS_URL: redis://redis:6379/0
+      REQUIRE_MONGODB: "true"
+      USE_CELERY: "true"
+    ports: ["8000:8000"]
+    depends_on: [mongo, redis]
+  worker:
+    build: ./backend
+    command: celery -A app.ai.dispatch.celery_app worker --loglevel=info
+    env_file: ./backend/.env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      REDIS_URL: redis://redis:6379/0
+      REQUIRE_MONGODB: "true"
+    depends_on: [mongo, redis]
+volumes:
+  mongo-data:
