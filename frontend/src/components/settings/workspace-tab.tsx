@@ -5,6 +5,7 @@ import { ErrorState, Skeleton } from "@/components/common/page";
 import { Pill, type Tone } from "@/components/common/badges";
 import { CopyButton } from "@/components/common/controls";
 import { useSystemStatus } from "@/lib/queries";
+import { AiKeyForm } from "@/components/settings/ai-key-card";
 import { cn } from "@/lib/utils";
 
 function Env({ names }: { names: string[] }) {
@@ -57,7 +58,7 @@ export function WorkspaceTab() {
         <p className="text-muted-foreground">
           <b className="font-semibold text-foreground">{s.app}</b> · environment <code className="rounded bg-card px-1.5 py-0.5 font-mono text-xs">{s.environment}</code>
         </p>
-        <p className="text-xs text-muted-foreground">Read live from the API. Configuration is changed in the backend environment, not from this screen.</p>
+        <p className="text-xs text-muted-foreground">Read live from the API. The API key is changed in the LLM provider card below; everything else is set in the backend environment.</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -77,7 +78,7 @@ export function WorkspaceTab() {
           )}
         </StatusCard>
 
-        <StatusCard icon={Sparkles} title="LLM provider" status={demoLlm ? "Demo mode · no LLM" : `Live · ${s.llm.provider}`} tone={demoLlm ? "amber" : "emerald"} env={["LLM_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"]}>
+        <StatusCard icon={Sparkles} title="LLM provider" status={demoLlm ? "Demo mode · no LLM" : `Live · ${s.llm.provider}`} tone={demoLlm ? "amber" : "emerald"} env={["LLM_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"]} className="md:col-span-2">
           <dl className="mb-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
             <dt>Provider</dt><dd className="font-medium text-foreground">{s.llm.provider}</dd>
             <dt>Model</dt><dd className="font-medium text-foreground">{s.llm.model || "none"}</dd>
@@ -88,6 +89,7 @@ export function WorkspaceTab() {
           ) : (
             <p>{s.llm.note}</p>
           )}
+          <AiKeyForm />
         </StatusCard>
 
         <StatusCard icon={Binary} title="Embeddings & semantic search" status={s.embeddings.demo_mode ? "Demo embeddings" : "Neural embeddings"} tone={s.embeddings.demo_mode ? "amber" : "emerald"} env={["EMBEDDING_PROVIDER", "OPENAI_EMBEDDING_MODEL"]}>

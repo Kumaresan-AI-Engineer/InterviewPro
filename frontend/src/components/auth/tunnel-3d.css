@@ -1,0 +1,20 @@
+/* Login scene (Three.js canvas + a few HTML overlays). Imported by tunnel-3d.tsx. */
+.c3-scene { position:absolute; inset:0; overflow:hidden; background:#05060f; cursor:grab; }
+.c3-scene:active { cursor:grabbing; }
+
+/* drifting notification pills over the scene */
+.c3-fx { position:absolute; inset:0; pointer-events:none; z-index:3; overflow:hidden; }
+.c3-fx .toast { position:absolute; display:flex; gap:8px; align-items:center; padding:9px 14px; border-radius:999px; font-size:12px; color:#fff; background:rgba(20,22,60,.55); border:1px solid rgba(165,180,252,.35); backdrop-filter:blur(10px); box-shadow:0 10px 30px -10px rgba(0,0,0,.6); animation:c3-bobble 6s ease-in-out infinite; white-space:nowrap; }
+.c3-fx .toast b { color:#a5b4fc; }
+.c3-fx .t1 { left:6%; top:24%; } .c3-fx .t2 { right:6%; top:16%; animation-delay:-2s; } .c3-fx .t3 { left:34%; top:8%; animation-delay:-4s; }
+@keyframes c3-bobble { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-12px) } }
+@media (max-width:900px) { .c3-fx .toast { display:none; } }
+
+/* title of the card that was pulled off the wall */
+.c3-pull { position:absolute; right:7%; bottom:22%; z-index:4; pointer-events:none; text-align:right; color:#fff; display:flex; flex-direction:column; gap:6px; animation:c3-in .5s ease both; }
+.c3-pull b { font-size:clamp(26px,3.4vw,46px); font-weight:300; letter-spacing:-.02em; text-shadow:0 4px 30px rgba(0,0,0,.6); }
+.c3-pull span { font-size:12px; letter-spacing:.08em; opacity:.65; }
+@keyframes c3-in { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:none } }
+
+.c3-hint { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.45); white-space:nowrap; z-index:5; pointer-events:none; }
+@media (max-width:640px) { .c3-hint { display:none; } }
