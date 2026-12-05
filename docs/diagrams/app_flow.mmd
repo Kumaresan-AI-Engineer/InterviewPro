@@ -1,0 +1,48 @@
+flowchart LR
+  Start([Open InterviewIQ]) --> Login{Sign in}
+  Login -->|Email + password| Auth[Validate]
+  Login -->|ERP / SSO| Auth
+  Login -->|Register| Auth
+  Auth --> Dash[Dashboard]
+  Dash --> C1
+  Dash --> E1
+  Dash --> P1
+  Dash --> R1
+  Dash --> I1
+  subgraph CO["CONTRIBUTE"]
+    direction TB
+    C1[Submit Interview<br/>link, paste, upload] --> C2[AI extraction<br/>live progress]
+    C2 --> C3{Readable?}
+    C3 -->|No| C4[Retry or<br/>replace source]
+    C3 -->|Yes| C5[Reviewer: edit,<br/>approve, reject]
+    C5 --> C6[(Published<br/>questions)]
+  end
+  subgraph EX["EXPLORE"]
+    direction TB
+    E1[Client Companies] --> E2[Developer graph<br/>attempt, round, question]
+    E3[Developers] --> E4[Profile and history]
+    E5[Question Bank] --> E6[Filter, semantic search,<br/>bookmark]
+  end
+  subgraph PR["PREPARE"]
+    direction TB
+    P1[AI Preparation<br/>company + role guide]
+    P2[Mock Interview<br/>answer and score]
+  end
+  subgraph RS["RESUME"]
+    direction TB
+    R1[Search Resume<br/>name or JD] --> R2[Ranked matches<br/>score, skill gap]
+    R2 --> R3[Instant draft<br/>PDF / DOCX]
+    R2 --> R4[Enhance Resume<br/>confirm skills, Update]
+    R4 --> R5[Preview, diff,<br/>request revision]
+    R5 --> R6[Approve and<br/>index for search]
+  end
+  subgraph IN["INSIGHTS and WORKSPACE"]
+    direction TB
+    I1[Analytics]
+    I2[Settings<br/>profile, members, AI key]
+  end
+  C4 --> C2
+  C6 -.feeds.-> E5
+  C6 -.feeds.-> P1
+  C6 -.feeds.-> P2
+  C6 -.feeds.-> I1

@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from .core.config import get_settings
 from .core.db import db_state, init_db
+from .modules.ai_settings.router import router as ai_settings_router
 from .modules.analytics.router import router as analytics_router
 from .modules.auth.router import router as auth_router
 from .modules.companies.router import router as companies_router
@@ -18,6 +19,8 @@ from .modules.interviews.router import router as interviews_router
 from .modules.mock_interviews.router import router as mock_router
 from .modules.preparation.router import router as preparation_router
 from .modules.questions.router import router as questions_router
+from .modules.resumes.router import router as resumes_router
+from .modules.resumes.workflow import router as resume_workflow_router
 from .modules.search.router import router as search_router
 from .modules.submissions.router import router as submissions_router
 from .modules.system.router import router as system_router
@@ -37,6 +40,12 @@ async def lifespan(_: FastAPI):
         from .seed.seed import seed_if_empty
 
         await seed_if_empty()
+    if s.resume_warmup:
+        import asyncio
+
+        from .modules.resumes import vectorstore
+
+        asyncio.get_running_loop().run_in_executor(None, vectorstore.warm_up)  # background: the API is ready immediately
     log.info("API ready (database mode: %s)", db_state.mode)
     yield
 
@@ -44,7 +53,7 @@ async def lifespan(_: FastAPI):
 def create_app() -> FastAPI:
     s = get_settings()
     app = FastAPI(title=s.app_name, version="1.0.0", lifespan=lifespan, docs_url="/docs", openapi_url="/openapi.json")
-    app.add_middleware(CORSMiddleware, allow_origins=s.cors_origin_list, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+    app.add_middleware(CORSMiddleware, allow_origins=s.cors_origin_list, allow_credentials=True, allow_methods=["*"], allow_headers=["*"], expose_headers=["Content-Disposition"])  # the browser must be allowed to read the download file name
 
     @app.exception_handler(RequestValidationError)
     async def validation_handler(_: Request, exc: RequestValidationError):
@@ -57,7 +66,7 @@ def create_app() -> FastAPI:
         return {"status": "ok", "database": db_state.mode}
 
     for r in (auth_router, users_router, companies_router, developers_router, interviews_router, submissions_router, questions_router, search_router,
-              preparation_router, mock_router, analytics_router, system_router):
+              preparation_router, mock_router, analytics_router, system_router, resumes_router, resume_workflow_router, ai_settings_router):
         app.include_router(r, prefix=s.api_prefix)
     return app
 

@@ -1,0 +1,32 @@
+flowchart TD
+  U[User uploads<br/>ChatGPT link, paste, or file] --> P[Convert to text<br/>rule-based parser, unchanged]
+  P -->|cannot convert| FB
+  P -->|text| J1{{"JEV CALL 1 - READABLE?<br/>state = the text, up to 64k tokens<br/>question: is_readable_interview (noul)<br/>about 70 to 500 ms"}}
+  J1 -->|low| FB[Fallback<br/>paste or upload text]
+  FB -->|new text| P
+  J1 -->|unsure| ASK[Ask the user to confirm<br/>or fall back to current rules]
+  ASK --> X
+  J1 -->|high| X[Extract question text<br/>LLM or rule-based<br/>Jev cannot generate text]
+  X --> J2{{"JEV CALL 2 - VALID AND CLASSIFIED<br/>one call per question, several typed questions:<br/>is_real_question (noul)<br/>kind: reported or practice (choice)<br/>topic from the topic list (choice)<br/>difficulty (choice), has_answer (noul)"}}
+  J2 -->|invalid| DR[Dropped with reason]
+  J2 -->|valid| EM[Embed the question<br/>existing embedder]
+  EM --> D3{Similarity to stored questions}
+  D3 -->|0.84 or more| DUP[Link to existing<br/>canonical question]
+  D3 -->|below 0.70| NEW[New canonical question]
+  D3 -->|0.70 to 0.84 borderline| J3{{"JEV CALL 3 - SAME QUESTION?<br/>state = both questions<br/>question: is_same_question (noul)"}}
+  J3 -->|yes| DUP
+  J3 -->|no| NEW
+  DUP --> SAVE
+  NEW --> SAVE[(Save to MongoDB<br/>with Jev confidences and flags)]
+  SAVE --> RV[Reviewer approves or rejects]
+  RV --> PUB[(Published)]
+  J1 -.-> LOG[(Decision log<br/>answer, confidence, latency, cost)]
+  J2 -.-> LOG
+  J3 -.-> LOG
+  RV -.->|true label| LOG
+  LOG -.->|measure accuracy, tune thresholds| J1
+  API[/"TypeSafe API<br/>POST api.typesafe.ai/v1/systemone<br/>Bearer key, hosted, no local CPU or storage<br/>on 429 or error: fall back to current rules"/] -.-> J1
+  API -.-> J2
+  API -.-> J3
+  classDef jev fill:#dcfce7,stroke:#16a34a,color:#14532d
+  class J1,J2,J3 jev

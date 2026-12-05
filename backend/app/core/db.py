@@ -113,7 +113,7 @@ class OrgRepo:
     def __init__(self, name: str, org_id: str, db: Any | None = None):
         self.name = name
         self.org_id = org_id
-        self.col = (db or get_db())[name]
+        self.col = (db if db is not None else get_db())[name]
 
     def _q(self, q: dict | None = None) -> dict:
         merged = dict(q or {})

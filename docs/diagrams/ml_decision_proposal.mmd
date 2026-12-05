@@ -1,0 +1,24 @@
+flowchart TD
+  U[User uploads question bank<br/>link, paste, or file] --> P[Parse and clean<br/>rule-based reader<br/>unchanged]
+  P --> D1{{"DECISION 1 - READABLE?<br/>ML source classifier<br/>is this a real interview conversation?"}}
+  D1 -->|score low| FB[Fallback<br/>paste or upload text]
+  FB --> P
+  D1 -->|score ok| X[Extract question candidates<br/>LLM or rule-based, chunked]
+  X --> E[Embed each candidate<br/>sentence embedding model]
+  E --> D2{{"DECISION 2 - VALID?<br/>ML question validator<br/>is it a real, complete, on-topic question?"}}
+  D2 -->|invalid| DR[Dropped with reason]
+  D2 -->|valid| D3{{"DECISION 3 - WHICH ROUTE?<br/>ML router: reported or practice,<br/>duplicate, confidence band"}}
+  D3 -->|practice| PR[Stored as practice<br/>never publishable]
+  D3 -->|duplicate| DU[Linked to canonical question]
+  D3 -->|high confidence| RP[Pending - fast review queue]
+  D3 -->|low confidence| RN[Needs review - priority queue]
+  RP --> R[Reviewer approves or rejects]
+  RN --> R
+  R --> PUB[(Published)]
+  R -->|approve / reject / edit| L[(Labelled decisions)]
+  L -->|periodic retrain| M[ML models<br/>versioned, evaluated before release]
+  M -.-> D1
+  M -.-> D2
+  M -.-> D3
+  classDef ml fill:#fef3c7,stroke:#d97706,color:#78350f
+  class D1,D2,D3,M ml

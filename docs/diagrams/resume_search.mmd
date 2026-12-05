@@ -1,0 +1,13 @@
+flowchart LR
+  Q[Query: candidate name<br/>or job description] --> I[Intent agent<br/>name vs JD]
+  I -->|name| N[Resolve name<br/>fuzzy candidate match]
+  I -->|JD| J[JD analysis agent<br/>required, preferred, keywords, years]
+  J --> V[Dense retrieval<br/>Qdrant, bge-small]
+  J --> B[BM25 keyword rank]
+  V --> F[RRF fusion]
+  B --> F
+  F --> RR[Cross-encoder rerank<br/>bge-reranker top-K]
+  N --> M
+  RR --> M[Matching agent LLM<br/>experience + responsibilities]
+  M --> S[Score: skills 40, experience 25,<br/>responsibilities 20, keywords 15]
+  S --> O[Ranked result cards<br/>strengths, gaps, matched / missing skills]

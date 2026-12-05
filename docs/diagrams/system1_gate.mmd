@@ -1,0 +1,23 @@
+flowchart TD
+  U[User uploads question bank<br/>link, paste, or file] --> P[Convert to text<br/>rule-based parser, unchanged]
+  P -->|cannot convert| FB
+  P -->|text produced| S[Build a short sample<br/>start, middle and end of the text]
+  S --> G{{"SYSTEM 1 GATE - fast model<br/>Is this readable interview content?<br/>returns readable, kind, confidence, reason<br/>about 1 second, low cost"}}
+  G -->|confidence 0.8 or more| X
+  G -->|confidence 0.3 or less| FB[Fallback<br/>paste or upload text]
+  G -->|between 0.3 and 0.8| S2{{"SYSTEM 2 CHECK - stronger model<br/>reads more of the text and reasons<br/>only for unsure cases"}}
+  S2 -->|readable| X[Extract questions<br/>chunked LLM extraction]
+  S2 -->|not readable| FB
+  S2 -->|still unsure| HR[Human decides<br/>reviewer or submitter]
+  FB -->|new text| P
+  X --> V[Validate each question<br/>schema, confidence 0.65, duplicates]
+  V --> R[Reviewer approves or rejects]
+  R --> PUB[(Published)]
+  G -.->|log decision, latency, cost| LOG[(Decision log)]
+  S2 -.-> LOG
+  R -.->|reviewer outcome = true label| LOG
+  LOG -.->|tune thresholds, later train a local classifier| G
+  classDef fast fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef slow fill:#fef3c7,stroke:#d97706,color:#78350f
+  class G fast
+  class S2 slow
