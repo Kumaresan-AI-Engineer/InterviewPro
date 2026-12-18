@@ -13,9 +13,10 @@ import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format";
 import { errMsg } from "@/lib/mutations";
 import { useCompanies, useSystemStatus, useTaxonomy } from "@/lib/queries";
-import { useCompanyRoles, useSubmitInterview, type SubmissionMethod } from "@/lib/queries-submit";
+import { useCompanyRoles, useSampleConversation, useSubmitInterview, type SubmissionMethod } from "@/lib/queries-submit";
 import type { Company, InterviewStatus } from "@/lib/types";
 import { CompanyLogo } from "@/components/common/identity";
+import { AddCompanyDialog } from "@/components/companies/company-dialog";
 import { Field, NativeSelect, SearchInput } from "@/components/common/controls";
 import { EmptyState, ErrorState, Skeleton } from "@/components/common/page";
 import { Pill } from "@/components/common/badges";
@@ -134,6 +135,7 @@ function Stepper({ step, reached, onGo }: { step: number; reached: number; onGo:
 
 function CompanyStep({ draft, set, error }: { draft: Draft; set: (p: Partial<Draft>) => void; error?: string }) {
   const [q, setQ] = useState("");
+  const [adding, setAdding] = useState(false);
   const { data, isLoading, error: loadError, refetch } = useCompanies({ page_size: 100 });
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -142,14 +144,18 @@ function CompanyStep({ draft, set, error }: { draft: Draft; set: (p: Partial<Dra
 
   return (
     <div className="space-y-4">
-      <SearchInput value={q} onChange={setQ} placeholder="Search client companies or industries…" className="max-w-md" />
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchInput value={q} onChange={setQ} placeholder="Search client companies or industries…" className="max-w-md flex-1" />
+        <Button type="button" variant="outline" size="lg" className="h-9" onClick={() => setAdding(true)}><Plus /> Add client company</Button>
+      </div>
+      <AddCompanyDialog open={adding} onOpenChange={setAdding} onCreated={(c) => { set({ company: c }); setQ(""); }} />
       {error && <p className="flex items-center gap-1.5 text-xs text-destructive" role="alert"><AlertCircle className="size-3.5" /> {error}</p>}
       {isLoading ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[112px] rounded-2xl" />)}</div>
       ) : loadError ? (
         <ErrorState error={loadError} onRetry={() => refetch()} />
       ) : list.length === 0 ? (
-        <EmptyState icon={Building2} title={q ? "No clients match your search" : "No client companies yet"} description={q ? "Try a different name or industry." : "A reviewer needs to add a client company before interviews can be submitted."} action={q ? <Button variant="outline" size="sm" onClick={() => setQ("")}>Clear search</Button> : undefined} />
+        <EmptyState icon={Building2} title={q ? "No clients match your search" : "No client companies yet"} description={q ? "Try a different name or industry." : "Add the client company to get started."} action={q ? <Button variant="outline" size="sm" onClick={() => setQ("")}>Clear search</Button> : <Button size="sm" onClick={() => setAdding(true)}><Plus /> Add client company</Button>} />
       ) : (
         <div role="radiogroup" aria-label="Client company" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((c) => {
@@ -466,6 +472,36 @@ export function SubmitWizard() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const submit = useSubmitInterview();
+  const companiesQ = useCompanies({ page_size: 100 });
+  const taxQ = useTaxonomy();
+  const sample = useSampleConversation();
+
+  /** Dev/learning helper: fills every field with random valid data, then jumps to the review step. */
+  const fillTestData = () => {
+    const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
+    const companies = companiesQ.data?.items ?? [];
+    if (!companies.length) { toast.error("No client companies loaded yet"); return; }
+    const company = pick(companies);
+    const levels = taxQ.data?.experience_levels ?? [];
+    const d = new Date();
+    d.setDate(d.getDate() - (3 + Math.floor(Math.random() * 120)));
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    sample.mutate(undefined, {
+      onSuccess: (r) => {
+        setDraft({
+          company, role: pick(GENERIC_ROLES), date, level: levels.length ? pick(levels) : "Mid (3-5 yrs)", rounds: 1 + Math.floor(Math.random() * 4),
+          status: pick(STATUS_OPTIONS).value as InterviewStatus, method: "paste", url: "", text: r.text, file: null, consent: true,
+        });
+        setSubmitError(null);
+        setShowErr(false);
+        setReached(3);
+        setDir(1);
+        setStep(3);
+        toast.success("Test data filled", { description: `${company.name} · review it, then submit.` });
+      },
+      onError: (e) => toast.error(errMsg(e)),
+    });
+  };
 
   const set = (p: Partial<Draft>) => {
     setDraft((d) => ({ ...d, ...p }));
@@ -514,6 +550,11 @@ export function SubmitWizard() {
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="min-w-0">
+        <div className="mb-2 flex justify-end">
+          <Button type="button" variant="outline" size="sm" onClick={fillTestData} disabled={sample.isPending || companiesQ.isLoading}>
+            {sample.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} Fill with test data
+          </Button>
+        </div>
         <Stepper step={step} reached={reached} onGo={go} />
         <div className="surface overflow-hidden">
           <AnimatePresence mode="wait" initial={false} custom={dir}>

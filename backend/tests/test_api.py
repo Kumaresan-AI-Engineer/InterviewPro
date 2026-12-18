@@ -61,7 +61,7 @@ def test_question_bank_filters_and_semantic_search(client, employee):
 
 
 def test_rbac_employee_cannot_review_or_create_company(client, employee):
-    assert client.post(f"{API}/companies", headers=employee, json={"name": "Hack Co", "industry": "Misc"}).status_code == 403
+    assert client.post(f"{API}/companies", headers=employee, json={"name": "Employee Added Co", "industry": "Misc"}).status_code == 201
     assert client.post(f"{API}/questions/x/review", headers=employee, json={"action": "publish"}).status_code == 403
 
 

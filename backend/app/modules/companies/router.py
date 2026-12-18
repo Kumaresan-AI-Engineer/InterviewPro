@@ -88,7 +88,7 @@ async def list_companies(
 
 
 @router.post("", status_code=201)
-async def create_company(body: CompanyIn, ctx: ReviewerDep):
+async def create_company(body: CompanyIn, ctx: CtxDep):  # any signed-in user, so a missing client never blocks a submission
     repo = ctx.repo("client_companies")
     slug = slugify(body.name)
     if await repo.one({"slug": slug}):

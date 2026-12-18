@@ -57,7 +57,7 @@ export function VideoLogin({ title, subtitle, children }: { title: string; subti
   return (
     <div className={`${inter.variable} lb lbv`} style={{ "--lb-panel": small ? "0px" : "clamp(380px,30vw,460px)", "--lb-panelw": small ? "min(440px,100vw)" : "clamp(380px,30vw,460px)" } as React.CSSProperties}>
       <div className="lbv-stage">
-        <Tunnel active={i} onActive={(n, byUser) => { if (byUser) setManual(true); setShow(false); setTimeout(() => { setI(n); setShow(true); }, 350); }} />
+        <Tunnel active={i} onInteract={() => setManual(true)} onActive={(n, byUser) => { if (byUser) setManual(true); setShow(false); setTimeout(() => { setI(n); setShow(true); }, 350); }} />
         <div className="lbv-shade" />
       </div>
 
