@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { VideoLogin } from "@/components/auth/video-login";
 import { Field } from "@/components/common/controls";
 import { api, ApiError, get } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -84,7 +84,7 @@ function LoginForm() {
   }
 
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to explore interview intelligence and help your team prepare smarter.">
+    <VideoLogin title="Welcome back" subtitle="Sign in to explore interview intelligence and help your team prepare smarter.">
       <Button type="button" variant="outline" className="h-10 w-full justify-center gap-2 text-sm font-medium shadow-card" onClick={sso} disabled={ssoBusy}>
         {ssoBusy ? <Loader2 className="animate-spin" /> : <ShieldCheck />} Continue with ERP / SSO
       </Button>
@@ -148,7 +148,7 @@ function LoginForm() {
           <p className="text-xs text-muted-foreground">No ERP endpoints or credentials are bundled. Your administrator provides them in the backend <code>.env</code>. Meanwhile, sign in with email and password.</p>
         </DialogContent>
       </Dialog>
-    </AuthShell>
+    </VideoLogin>
   );
 }
 

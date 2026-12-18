@@ -11,23 +11,33 @@ backend/    FastAPI · Pydantic v2 · MongoDB (Motor) · Redis + Celery · LangG
 docs/       UI conventions
 ```
 
+## Run everything with one command (Docker)
+
+`run.bat` builds and starts the whole stack in Docker: web (Next.js), API (FastAPI), Celery worker, Redis, MinIO and Qdrant - plus MongoDB if you have none on `localhost:27017`
+(otherwise the containers use your existing MongoDB, so your data is kept). `stop.bat` stops it. The first run builds the images and downloads the AI models (a few minutes); after that it starts in seconds.
+
+- Web http://localhost:3000 - API docs http://localhost:8001/docs - MinIO console http://localhost:9001 - Qdrant http://localhost:6333/dashboard
+- AI key: enter it in **Settings → Workspace & AI → AI provider key** (key, model, base URL; "Just me" or, for admins, "Whole organisation"). It is stored **encrypted** (Fernet; set `SETTINGS_ENCRYPTION_KEY` in production, otherwise it is derived from `JWT_SECRET`), never shown again, and used by the agents ahead of the server environment. `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` in `backend/.env` remain the fallback.
+- Files uploaded before MinIO was enabled are read from `backend/data` and copied into MinIO the first time they are opened.
+- No Docker? `run-local.bat` starts the API, a Celery worker and the web app as local windows.
+
 ## Quick start (no Docker, no MongoDB, no Redis, no API keys needed)
 
 Prerequisites: Node 20+, Python 3.11+.
 
 ```bash
-# 1) API  → http://localhost:8000  (docs at /docs)
+# 1) API  → http://localhost:8001  (docs at /docs)
 cd backend
 python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env              # optional: defaults work
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8001
 
 # 2) Web  → http://localhost:3000
 cd frontend
 npm install
-cp .env.example .env.local        # optional: defaults to http://localhost:8000/api/v1
+cp .env.example .env.local        # optional: defaults to http://localhost:8001/api/v1
 npm run dev
 ```
 
@@ -120,3 +130,19 @@ node scripts/shot.mjs /dashboard --w=390 --dark     # visual QA screenshot helpe
 - The login brute‑force limiter and SSO state store are in‑process; use Redis when running multiple API replicas.
 - Password‑reset email delivery is not wired (the endpoint intentionally gives a non‑enumerating response).
 - Live LLM extraction paths (`openai`, `anthropic`) are implemented against their public HTTP APIs but were not exercised here (no keys in this environment).
+
+## Resume Intelligence (Search Resume / Enhance Resume)
+
+- **Vector search:** every uploaded resume is chunked by section/role, embedded with FastEmbed (`BAAI/bge-small-en-v1.5`) and stored in **Qdrant**
+  (embedded local mode in `backend/data/qdrant` by default; set `QDRANT_URL` to use a Qdrant server, e.g. `docker compose up qdrant`). Search = Qdrant dense + BM25 → RRF →
+  cross-encoder rerank (`BAAI/bge-reranker-base`) → structured score (skills 40 / experience 25 / responsibilities 20 / keywords 15; education shown, not scored).
+  The first upload/search downloads the models (~0.5 GB, cached).
+- **Agents (OpenAI):** Intent, JD Analysis, Matching (experience + responsibilities), Instant keyword selection, and Enhancement/Validation for Update - orchestrated with LangGraph
+  (`search_graph.py`, `enhance.py`). Set `LLM_PROVIDER=openai` and `OPENAI_API_KEY` in `backend/.env` and restart. Without a key, search falls back to heuristics (labelled `analysis_by` / `scored_by`);
+  **Update needs the LLM**.
+- **Reranker:** `BAAI/bge-reranker-v2-m3-int8` (the int8 build of bge-reranker-v2-m3, ~0.6 GB; ~1.7 s for 20 chunks on CPU). Set `RESUME_RERANKER_MODEL=BAAI/bge-reranker-v2-m3` for the full model; it falls back to `bge-reranker-base` if loading fails.
+- **PDFs:** HTML/CSS rendered by Playwright/Chromium (`playwright install chromium` once; falls back to fpdf2 automatically). DOCX via python-docx.
+- **Object storage (MinIO):** set `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` in `backend/.env` (private bucket `iip-resumes`, never public; downloads go through the authorised API). Empty = local disk.
+- **Background jobs (Celery + Redis):** Update/revision and approved-version indexing run on Celery when Redis and a persistent MongoDB are reachable (start `celery -A app.ai.dispatch.celery_app worker --pool=solo -l info`; `--pool=solo` on Windows), otherwise in-process.
+  Indexing uses Celery only when `QDRANT_URL` points at a Qdrant server (embedded local Qdrant is single-process).
+- Original files live under `backend/data/resumes` when MinIO is not configured (gitignored). Custom templates (DOCX/HTML, max 10 MB) can be uploaded and set as your default.

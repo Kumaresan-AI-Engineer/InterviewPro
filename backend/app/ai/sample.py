@@ -41,3 +41,63 @@ Sure, here are some practice questions:
 2. How would you use $lookup to join two collections, and what are its performance implications?
 3. When would you choose an embedded document over a reference in MongoDB?
 """
+
+
+SAMPLE_DEVOPS = """You said:
+I just finished a DevOps interview. Round 1 - Technical. They asked: "What is the difference between a Kubernetes Deployment and a StatefulSet?" I said Deployments are for stateless apps and StatefulSets keep stable identities.
+
+ChatGPT said:
+Correct. A Deployment manages interchangeable pods with rolling updates. A StatefulSet gives each pod a stable network identity, ordered startup and shutdown, and its own persistent volume claim, so it suits databases and brokers. Mention headless services and volumeClaimTemplates.
+
+You said:
+Next: "How would you design a zero-downtime deployment pipeline?" I said blue-green with a load balancer.
+
+ChatGPT said:
+Good. Add: automated tests and image scanning in CI, canary or rolling releases with health checks, automatic rollback on failed SLO checks, backward-compatible database migrations (expand then contract), and feature flags to decouple deploy from release.
+
+You said:
+Round 2 - Managerial. They asked: "Tell me about a production incident you handled." I described a memory leak.
+
+ChatGPT said:
+Use the STAR format: situation, task, action, result. Cover detection (alerts), mitigation (rollback), root cause, and the follow-up fix such as better dashboards and a post-mortem.
+"""
+
+SAMPLE_DATA = """You said:
+Sharing my data scientist interview. Round 1 - Technical Screening. Question: "Explain the bias-variance trade-off." I said high bias underfits and high variance overfits.
+
+ChatGPT said:
+Right. Bias is error from overly simple assumptions; variance is sensitivity to training-data noise. Total error is bias squared plus variance plus irreducible noise. Reduce variance with regularisation, more data or ensembling; reduce bias with a richer model or better features.
+
+You said:
+Next: "How do you handle an imbalanced dataset for fraud detection?" I said oversampling.
+
+ChatGPT said:
+Also consider class weights, SMOTE with care, threshold tuning, and judging with precision-recall AUC rather than accuracy. Split before resampling to avoid leakage.
+
+You said:
+Round 2 - Coding. They asked: "Write a SQL query to find the second highest salary in each department."
+
+ChatGPT said:
+Use DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) in a subquery and filter rank = 2. Explain why DENSE_RANK handles ties better than ROW_NUMBER.
+"""
+
+SAMPLE_FRONTEND = """You said:
+Frontend interview recap. Round 1 - Technical. They asked: "What is the difference between useEffect and useLayoutEffect in React?" I said one runs after paint.
+
+ChatGPT said:
+Yes. useEffect runs after the browser paints; useLayoutEffect runs synchronously after DOM mutations but before paint, so use it for measuring layout and avoiding flicker. Prefer useEffect by default since layout effects block painting.
+
+You said:
+Next: "How do you optimise a slow React list of 10,000 items?" I said memoization.
+
+ChatGPT said:
+Add virtualization (react-window), stable keys, React.memo with useCallback, pagination or infinite scroll, and moving expensive derived state into useMemo. Profile first with the React DevTools Profiler.
+
+You said:
+Round 2 - System Design. "Design a typeahead search component."
+
+ChatGPT said:
+Cover debouncing, request cancellation with AbortController, caching recent queries, keyboard accessibility with ARIA combobox roles, and server-side ranking.
+"""
+
+ALL_SAMPLES = [SAMPLE_CONVERSATION, SAMPLE_DEVOPS, SAMPLE_DATA, SAMPLE_FRONTEND]

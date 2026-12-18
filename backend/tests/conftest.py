@@ -5,6 +5,12 @@ os.environ["LLM_PROVIDER"] = "demo"
 os.environ["EMBEDDING_PROVIDER"] = "demo"
 os.environ["USE_CELERY"] = "false"
 os.environ["SEED_ON_STARTUP"] = "true"
+os.environ["RESUME_WARMUP"] = "false"
+os.environ["RESUME_EMBEDDER"] = "hash"  # tests never download the FastEmbed model; the real model is covered by a separate opt-in test
+import tempfile  # noqa: E402
+
+os.environ["QDRANT_PATH"] = tempfile.mkdtemp(prefix="qdrant_test_")
+os.environ["RESUME_STORAGE_DIR"] = tempfile.mkdtemp(prefix="resume_store_test_")
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

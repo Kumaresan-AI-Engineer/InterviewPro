@@ -1,0 +1,31 @@
+flowchart TD
+  U[User uploads<br/>ChatGPT link, paste, or file] --> P[Convert to text<br/>rule-based parser]
+  P -->|cannot convert| FB
+  P -->|text| S[Short sample<br/>start, middle, end]
+  S --> D1{{"DECISION 1 - READABLE?<br/>FREE LOCAL MODEL<br/>returns readable, confidence, reason"}}
+  D1 -->|clearly not| FB[Fallback<br/>paste or upload text]
+  FB -->|new text| P
+  D1 -->|readable| X[Extract questions<br/>chunked, structured JSON<br/>local model, or paid LLM if configured]
+  D1 -->|unsure| ESC[Escalate to paid LLM<br/>or ask the user]
+  ESC -->|readable| X
+  ESC -->|not readable| FB
+  X --> D2{{"DECISION 2 - VALID?<br/>FREE LOCAL MODEL<br/>real, complete, on-topic question?<br/>reported or practice?"}}
+  D2 -->|invalid| DR[Dropped with reason]
+  D2 -->|valid| EM[Embed question<br/>free local embedding model<br/>bge-small, already in the app]
+  EM --> D3{{"DECISION 3 - DUPLICATE?<br/>cosine similarity vs stored questions"}}
+  D3 -->|0.84 or more| DUP[Link to existing<br/>canonical question]
+  D3 -->|0.70 to 0.84 borderline| JUDGE[FREE LOCAL MODEL judges the pair<br/>same question or not?]
+  JUDGE -->|same| DUP
+  JUDGE -->|different| NEW[New canonical question]
+  D3 -->|below 0.70| NEW
+  DUP --> SAVE
+  NEW --> SAVE[(Save to MongoDB<br/>question, embedding, flags)]
+  SAVE --> RV[Reviewer approves or rejects]
+  RV --> PUB[(Published)]
+  RV -.->|outcomes| LOG[(Decision log)]
+  D1 -.-> LOG
+  D2 -.-> LOG
+  JUDGE -.-> LOG
+  LOG -.->|measure accuracy, tune thresholds| D1
+  classDef free fill:#dcfce7,stroke:#16a34a,color:#14532d
+  class D1,D2,D3,EM,JUDGE free

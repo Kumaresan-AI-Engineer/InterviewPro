@@ -11,3 +11,4 @@ frontend/.shots/
 frontend/test-results/
 frontend/playwright-report/
 *.log
+backend/data/

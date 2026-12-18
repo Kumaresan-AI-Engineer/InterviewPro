@@ -10,7 +10,9 @@ from pydantic import BaseModel, Field, field_validator
 from ...ai.dispatch import dispatch_extraction
 from ...ai.ingest import ingest_file, ingest_text, validate_share_url
 from ...ai.pipeline import UI_STAGES
-from ...ai.sample import SAMPLE_CONVERSATION
+import random
+
+from ...ai.sample import ALL_SAMPLES
 from ...core.config import get_settings
 from ...core.deps import CtxDep
 from ...core.utils import new_id, now, serialize
@@ -43,7 +45,7 @@ class SubmissionIn(BaseModel):
 
 @router.get("/sample-conversation")
 async def sample_conversation(ctx: CtxDep):
-    return {"text": SAMPLE_CONVERSATION, "note": "Synthetic sample conversation for trying the extraction flow."}
+    return {"text": random.choice(ALL_SAMPLES), "note": "Synthetic sample conversation for trying the extraction flow."}
 
 
 async def _developer_for(ctx, developer_id: str | None) -> dict:

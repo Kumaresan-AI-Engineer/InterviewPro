@@ -1,0 +1,18 @@
+flowchart LR
+  A[Upload resume] --> B[Parse: sections, roles,<br/>projects, skills, years]
+  B --> C[Paste or upload JD]
+  C --> D[Skill-gap panel<br/>JD skills the resume lacks]
+  D --> E[Candidate confirms real skills<br/>and chooses projects]
+  E --> U[Update]
+  subgraph G["LangGraph Update agent"]
+    U --> EN[Enhance<br/>AI-focused rewrite: summary,<br/>responsibilities, skills, projects]
+    EN --> VA[Validate<br/>no invented facts, numbers,<br/>employers or dates]
+    VA -->|issues, retry up to N| EN
+    VA -->|ok| RN[Render + integrity check<br/>HTML to PDF, DOCX]
+    VA -->|still failing| FL[Fail with reasons]
+  end
+  RN --> PV[Preview, diff vs original]
+  PV --> RV[Request revision] --> EN
+  PV --> AP[Approve]
+  AP --> IX[Index approved version<br/>into Qdrant]
+  AP --> DL[Download<br/>Name_Stack_Years.pdf / .docx]

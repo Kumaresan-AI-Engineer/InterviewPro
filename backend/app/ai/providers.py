@@ -118,17 +118,25 @@ class DemoProvider(LLMProvider):
 class OpenAIProvider(LLMProvider):
     name = "openai"
 
-    def __init__(self) -> None:
+    def __init__(self, api_key: str | None = None, base_url: str | None = None, model: str | None = None) -> None:
+        """No arguments = the server environment; the arguments carry a key saved in Settings (see ai/resolver.py)."""
         self._s = get_settings()
-        self.model = self._s.openai_model
+        self._api_key = api_key if api_key is not None else self._s.openai_api_key
+        self._base_url = (base_url or self._s.openai_base_url).rstrip("/")
+        self.model = model or self._s.openai_model
+
+    def _payload(self, system: str, user: str, max_tokens: int) -> dict:
+        msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        if re.search(r"(^|/)(gpt-[5-9]|o\d)", self.model):  # reasoning-era models: no temperature, max_completion_tokens, low reasoning effort keeps agent calls fast and cheap
+            return {"model": self.model, "response_format": {"type": "json_object"}, "max_completion_tokens": max_tokens + 2000, "reasoning_effort": "low", "messages": msgs}
+        return {"model": self.model, "temperature": 0, "response_format": {"type": "json_object"}, "max_tokens": max_tokens, "messages": msgs}
 
     async def _complete(self, system: str, user: str, max_tokens: int = 6000) -> str:
         async with httpx.AsyncClient(timeout=120) as c:
             r = await c.post(
-                f"{self._s.openai_base_url}/chat/completions",
-                headers={"Authorization": f"Bearer {self._s.openai_api_key}"},
-                json={"model": self.model, "temperature": 0, "response_format": {"type": "json_object"}, "max_tokens": max_tokens,
-                      "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]},
+                f"{self._base_url}/chat/completions",
+                headers={"Authorization": f"Bearer {self._api_key}"},
+                json=self._payload(system, user, max_tokens),
             )
             r.raise_for_status()
             return r.json()["choices"][0]["message"]["content"]

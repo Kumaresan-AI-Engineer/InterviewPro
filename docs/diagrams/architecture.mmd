@@ -1,0 +1,44 @@
+flowchart TB
+  subgraph Client["Browser - Next.js 16 / React 19 (port 3000)"]
+    UI["App shell and 11 tabs<br/>Dashboard, Companies, Developers, Question Bank,<br/>Submit Interview, AI Preparation, Mock Interviews,<br/>Search Resume, Enhance Resume, Analytics, Settings"]
+    Auth["Login / Register / SSO callback<br/>(3D animated login)"]
+  end
+  subgraph API["FastAPI backend (port 8001) - /api/v1"]
+    direction TB
+    Core["core: config, JWT security,<br/>org-scoped repository, rate limiter, secrets (Fernet)"]
+    Mods["modules: auth, users, companies, developers,<br/>interviews, submissions, questions, search,<br/>preparation, mock_interviews, analytics, system,<br/>ai_settings, resumes"]
+    AI["ai: ingest, taxonomy, LangGraph extraction pipeline,<br/>provider and embedding abstraction, resolver"]
+    RES["resumes: parsing, matching (BM25 + RRF + rerank),<br/>search graph, enhance graph, render (HTML/PDF/DOCX),<br/>indexer, templates, versions and diff"]
+  end
+  subgraph Workers["Background"]
+    Celery["Celery worker<br/>(extraction jobs)"]
+    Redis[("Redis<br/>broker")]
+  end
+  subgraph Data["Data stores"]
+    Mongo[("MongoDB<br/>all records, audit log")]
+    Qdrant[("Qdrant<br/>resume chunk vectors")]
+    Minio[("MinIO / S3<br/>resume files, templates, PDFs")]
+    Models[("Local models<br/>bge-small embeddings, bge-reranker")]
+  end
+  subgraph Ext["External services (optional)"]
+    LLM["LLM provider<br/>OpenAI-compatible / Anthropic<br/>(key from Settings, encrypted)"]
+    SSO["ERP / SSO identity provider<br/>(OAuth2 / OIDC)"]
+    GPT["chatgpt.com share links<br/>(allow-listed fetch)"]
+  end
+  UI -->|REST + JWT| Core
+  Auth --> Core
+  Core --> Mods
+  Mods --> AI
+  Mods --> RES
+  AI -->|dispatch| Redis
+  Redis --> Celery
+  Celery --> AI
+  Mods --> Mongo
+  RES --> Mongo
+  RES --> Qdrant
+  RES --> Minio
+  RES --> Models
+  AI --> LLM
+  RES --> LLM
+  Auth -.-> SSO
+  AI -.-> GPT

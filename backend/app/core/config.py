@@ -46,6 +46,31 @@ class Settings(BaseSettings):
     duplicate_threshold: float = 0.84
     review_confidence_threshold: float = 0.65
 
+    settings_encryption_key: str = ""  # encrypts API keys saved in Settings; empty -> derived from JWT_SECRET (set it explicitly in production)
+
+    # --- Resume Intelligence ---
+    resume_storage_dir: str = "data/resumes"  # private local object store (demo mode); MinIO backend planned
+    minio_endpoint: str = ""  # e.g. localhost:9000 - empty keeps files on local disk (RESUME_STORAGE_DIR)
+    minio_access_key: str = ""
+    minio_secret_key: str = ""
+    minio_bucket: str = "iip-resumes"
+    minio_secure: bool = False
+    resume_pdf_engine: Literal["playwright", "fpdf"] = "playwright"  # playwright = HTML/CSS -> Chromium; falls back to fpdf2 if unavailable
+    resume_embedder: Literal["fastembed", "hash"] = "fastembed"  # "hash" = offline lexical fallback (tests / no model download)
+    resume_embedding_model: str = "BAAI/bge-small-en-v1.5"
+    resume_reranker_model: str = "BAAI/bge-reranker-v2-m3-int8"  # int8 ONNX build of bge-reranker-v2-m3 (0.57 GB); "BAAI/bge-reranker-v2-m3" = full fp32 (2.3 GB); "" disables
+    qdrant_url: str = ""  # empty -> embedded local Qdrant stored in qdrant_path (no server needed)
+    qdrant_api_key: str = ""
+    qdrant_path: str = "data/qdrant"
+    dense_top_k: int = 50
+    bm25_top_k: int = 50
+    rerank_top_k: int = 10  # chunks sent to the cross-encoder (cost grows linearly: ~0.3 s each on CPU after truncation)
+    rerank_query_chars: int = 500
+    rerank_chunk_chars: int = 600
+    match_top_k: int = 20  # resumes scored by the Matching agent in a whole-repository JD search
+    resume_warmup: bool = True  # preload models + Chromium in the background at API start
+    resume_match_threshold: float = 0.5  # default JD compatibility threshold (admin-configurable)
+
     # --- ChatGPT share-link retrieval (public links only, never bypasses access controls) ---
     chatgpt_link_fetch_enabled: bool = True
     chatgpt_link_timeout_s: float = 8.0

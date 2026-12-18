@@ -14,7 +14,7 @@ const wait = +opt("wait", 900);
 const click = opt("click", "");
 const hover = opt("hover", "");
 const base = process.env.BASE_URL ?? "http://localhost:3000";
-const api = process.env.API_URL ?? "http://localhost:8000/api/v1";
+const api = process.env.API_URL ?? "http://localhost:8001/api/v1";
 const emails = { employee: "priya.nair", reviewer: "rohan.iyer", admin: "ananya.rao" };
 const outDir = process.env.SHOT_DIR ?? path.join(process.cwd(), ".shots");
 fs.mkdirSync(outDir, { recursive: true });

@@ -1,0 +1,68 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;width:1700px;background:#f6f8fb;font-family:Segoe UI,Arial,sans-serif;color:#0f172a}
+h1{margin:0;padding:22px 30px;background:#0b2a4a;color:#fff;font-size:28px;text-align:center}
+.sub{text-align:center;color:#475569;font-size:15px;margin:10px 0 4px}
+.lane{margin:14px 30px 0;border-radius:14px;padding:12px 16px 16px;border:2px solid}
+.lane>.t{font-weight:700;font-size:15px;letter-spacing:.4px;margin-bottom:10px;text-transform:uppercase}
+.row{display:flex;gap:14px;align-items:stretch}
+.b{flex:1;background:#fff;border:1.5px solid #94a3b8;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.35}
+.b b{display:block;font-size:15px;margin-bottom:3px}.b code{font-size:12px;color:#334155;background:#eef2f7;padding:1px 4px;border-radius:4px}
+.ar{align-self:center;font-size:26px;color:#0b2a4a;font-weight:700}
+.dn{text-align:center;font-size:30px;color:#0b2a4a;line-height:20px;margin-top:10px;font-weight:700}
+.fe{background:#e0efff;border-color:#60a5fa}.api{background:#e6f7f1;border-color:#34d399}.wk{background:#fff4e0;border-color:#f59e0b}
+.lg{background:#efeaff;border-color:#8b5cf6}.rv{background:#e0efff;border-color:#60a5fa}.st{background:#eceff3;border-color:#94a3b8}
+.llm{border-color:#7c3aed;border-width:2.5px;background:#f5f0ff}.det{border-color:#059669}.bad{border-color:#dc2626;background:#fff1f1}
+.note{font-size:12.5px;color:#475569;margin-top:6px}
+.foot{margin:16px 30px 24px;padding:10px 16px;background:#e2e8f0;border-radius:10px;font-size:14px;color:#334155}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:6px;color:#fff;background:#7c3aed}.tag.g{background:#059669}.tag.r{background:#dc2626}
+</style></head><body>
+<h1>Resume Update (Enhance) - Existing Flow in InterviewIQ</h1>
+<div class="sub">As implemented today in <code>backend/app/modules/resumes/{workflow,enhance,render,indexer}.py</code> and the Enhance Resume page. No Harness involved yet.</div>
+
+<div class="lane fe" style="border-color:#60a5fa"><div class="t">1 &middot; Frontend - Next.js "Enhance Resume" page</div><div class="row">
+<div class="b fe"><b>Upload resume</b>PDF/DOCX parsed into sections, roles, projects, skills, years<br><code>POST /resumes/upload</code></div><div class="ar">&rarr;</div>
+<div class="b fe"><b>Add Job Description</b>Paste or upload; JD analysed into required / preferred skills<br><code>POST /jd/analyze</code></div><div class="ar">&rarr;</div>
+<div class="b fe"><b>Skill-gap panel</b>JD skills the resume lacks<br><code>GET /resumes/{id}/skill-gap</code></div><div class="ar">&rarr;</div>
+<div class="b fe"><b>Candidate confirms</b>Skills they really used + which projects; picks template &amp; options</div><div class="ar">&rarr;</div>
+<div class="b fe"><b>Click "Update"</b><code>POST /resumes/{id}/enhance</code><br>body: jd_id, template, confirmed_skills, options</div></div></div>
+<div class="dn">&darr;</div>
+
+<div class="lane api" style="border-color:#34d399"><div class="t">2 &middot; FastAPI - request handling (workflow.py &rarr; _start)</div><div class="row">
+<div class="b api"><b>Auth + access check</b>JWT user &rarr; <code>_resume_or_404</code> (owner or reviewer)</div><div class="ar">&rarr;</div>
+<div class="b api"><b>Resolve model provider</b><code>provider_for()</code>: user's saved key &rarr; org key &rarr; server env. Demo mode &rarr; 503</div><div class="ar">&rarr;</div>
+<div class="b api"><b>Validate inputs</b>JD exists, template exists</div><div class="ar">&rarr;</div>
+<div class="b api"><b>Create job + audit</b><code>resume_jobs</code> status=queued, audit log</div><div class="ar">&rarr;</div>
+<div class="b api"><b>Dispatch</b><code>dispatch_resume_job</code> &rarr; returns <b style="display:inline">202 {job_id}</b></div></div></div>
+<div class="dn">&darr;</div>
+
+<div class="lane wk" style="border-color:#f59e0b"><div class="t">3 &middot; Background execution - run_enhance_job()</div><div class="row">
+<div class="b wk"><b>Runner</b>Celery worker (when Redis + worker up) <i>or</i> in-process asyncio task. Idempotent: a redelivered job never makes a 2nd version</div><div class="ar">&rarr;</div>
+<div class="b wk"><b>Load by id</b>resume (current parsed content), JD analysis, user, template spec</div><div class="ar">&rarr;</div>
+<div class="b wk"><b>Build state</b>source, jd, options (summary / skills / experience), previous draft, instructions, confirmed skills, provider</div><div class="ar">&rarr;</div>
+<div class="b wk"><b>run_enhancement(state)</b>invokes the LangGraph below</div></div></div>
+<div class="dn">&darr;</div>
+
+<div class="lane lg" style="border-color:#8b5cf6"><div class="t">4 &middot; LangGraph "Update agent" (enhance.py) - the core to be improved</div><div class="row">
+<div class="b llm"><b>ENHANCE node <span class="tag">LLM call</span></b><code>enhancement_agent</code> builds one big prompt: JD analysis + source resume + "forbidden" JD terms + confirmed skills (AI-focused rewrite mode) + previous draft / revision instructions / last rejection issues. Calls <code>provider._complete(...)</code> once per attempt, 5000 max tokens, JSON out.</div><div class="ar">&rarr;</div>
+<div class="b det"><b>VALIDATE node <span class="tag g">code, no LLM</span></b><code>validation_agent</code>: same number of roles/bullets, summary not shortened, no unsupported skills, no new numbers/dates/employers, name present.</div><div class="ar">&rarr;</div>
+<div class="b det"><b>RENDER node <span class="tag g">code</span></b><code>assemble()</code> merges LLM text with verified facts, then <code>render_integrity</code>: DOCX + PDF built, page limit, name not clipped.</div></div>
+<div class="row" style="margin-top:12px">
+<div class="b bad"><b>Retry loop <span class="tag r">cost</span></b>Validate finds issues and attempt &lt; 3 &rarr; back to ENHANCE with the issue list appended (each retry = another full LLM call). After 3 failures &rarr; FAIL node, job failed with reasons.</div>
+<div class="b st"><b>State kept in memory only</b>attempt, issues, draft, files, trace[] (step log saved on the job). Nothing is checkpointed between steps.</div></div></div>
+<div class="dn">&darr;</div>
+
+<div class="lane st" style="border-color:#94a3b8"><div class="t">5 &middot; Persist result</div><div class="row">
+<div class="b st"><b>Object storage (MinIO / local)</b><code>resumes/{cand}/{resume}/enhanced/{vid}/resume.pdf + .docx</code></div><div class="ar">&rarr;</div>
+<div class="b st"><b>MongoDB <code>resume_versions</code></b>kind=enhanced, status=draft, content, model, attempts, revision n, parent version</div><div class="ar">&rarr;</div>
+<div class="b st"><b>Job succeeded</b><code>resume_jobs</code> status=succeeded, version_id, trace</div></div></div>
+<div class="dn">&darr;</div>
+
+<div class="lane rv" style="border-color:#60a5fa"><div class="t">6 &middot; Review loop back in the frontend</div><div class="row">
+<div class="b fe"><b>Poll job</b><code>GET /jobs/{id}/status?wait=30</code> (long-poll)</div><div class="ar">&rarr;</div>
+<div class="b fe"><b>Preview + diff vs original</b><code>/versions/{vid}/preview</code>, <code>/diff</code></div><div class="ar">&rarr;</div>
+<div class="b fe"><b>Request revision</b><code>POST /request-revision</code> + instructions &rarr; <b style="display:inline">back to step 2</b> with previous draft</div><div class="ar">or</div>
+<div class="b fe"><b>Approve</b><code>POST /approve</code>: old approved &rarr; superseded, files copied to <code>approved/</code>, index job queued &rarr; chunks embedded (FastEmbed) &rarr; Qdrant</div><div class="ar">&rarr;</div>
+<div class="b fe"><b>Download</b>Name_Stack_Years.pdf / .docx</div></div></div>
+
+<div class="foot"><b>External services touched:</b> OpenAI-compatible LLM (via <code>OpenAIProvider</code>, key from Settings), MongoDB, MinIO, Redis + Celery, Qdrant. &nbsp;|&nbsp; <b>Key traits to discuss for Harness:</b> single LLM call per attempt, retries re-send the whole prompt, no tool-calling, no step checkpointing, only a coarse step trace for visibility.</div>
+</body></html>
